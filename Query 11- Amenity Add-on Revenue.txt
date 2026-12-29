@@ -1,0 +1,67 @@
+-- ==========================================
+-- QUERY 11: ADD-ON REVENUE ANALYSIS
+-- ==========================================
+
+CLEAR SCREEN;
+SET LINESIZE 150
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET WRAP OFF
+
+ACCEPT p_year        CHAR   PROMPT 'Enter booking year (e.g. 2026): '
+ACCEPT p_min_revenue NUMBER PROMPT 'Enter minimum revenue (RM) (<200): '
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN Branch_Name    FORMAT A25         HEADING 'BRANCH NAME'
+COLUMN Amenity_ID     FORMAT 9999        HEADING 'AMENITY ID'
+COLUMN Amenity_Name   FORMAT A28         HEADING 'AMENITY NAME'
+COLUMN Total_Quantity FORMAT 999,990     HEADING 'TOTAL QTY'
+COLUMN Total_Revenue  FORMAT $999,990.00 HEADING 'REVENUE (RM)'
+COLUMN Revenue_Level  FORMAT A18         HEADING 'REVENUE LEVEL'
+
+TTITLE CENTER '==================================================' SKIP 1 -
+       CENTER '       FLEXIDESK STUDIO - DSS REPORT (Q11)        ' SKIP 1 -
+       CENTER '           AMENITY ADD-ON REVENUE REPORT          ' SKIP 1 -
+       CENTER '==================================================' SKIP 1 -
+       LEFT   'Booking Year: &p_year' SKIP 2
+
+BREAK ON Branch_Name SKIP 1 ON REPORT
+COMPUTE SUM OF Total_Revenue ON Branch_Name
+COMPUTE SUM OF Total_Revenue ON REPORT
+COMPUTE AVG OF Total_Revenue ON REPORT
+
+SELECT
+    br.Branch_Name,
+    a.Amenity_ID,
+    a.Amenity_Name,
+    SUM(ba.Quantity) AS Total_Quantity,
+    ROUND(SUM(a.Amenity_Price * ba.Quantity), 2) AS Total_Revenue,
+    CASE
+        WHEN SUM(a.Amenity_Price * ba.Quantity) >= 1000 THEN 'High Revenue'
+        WHEN SUM(a.Amenity_Price * ba.Quantity) >= 500  THEN 'Moderate Revenue'
+        ELSE 'Low Revenue'
+    END AS Revenue_Level
+FROM Amenity_Addon a
+JOIN Booking_Addon ba ON a.Amenity_ID = ba.Amenity_ID
+JOIN Booking b        ON ba.Booking_ID = b.Booking_ID
+JOIN Meeting_Room m   ON b.MeetingRoom_ID = m.MeetingRoom_ID
+JOIN Branch br        ON m.Branch_ID = br.Branch_ID
+WHERE EXTRACT(YEAR FROM b.Booking_Date) = TO_NUMBER('&p_year')
+GROUP BY
+    br.Branch_Name,
+    a.Amenity_ID,
+    a.Amenity_Name
+HAVING SUM(a.Amenity_Price * ba.Quantity) >= &p_min_revenue
+ORDER BY br.Branch_Name, Total_Revenue DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+UNDEFINE p_year
+UNDEFINE p_min_revenue
+PROMPT
+PROMPT --- END OF QUERY 11 REPORT ---

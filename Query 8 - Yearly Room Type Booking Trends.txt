@@ -1,0 +1,48 @@
+-- ==========================================
+-- QUERY 8: YEARLY ROOM TYPE BOOKING TRENDS
+-- ==========================================
+
+CLEAR SCREEN
+SET LINESIZE 120
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET ECHO OFF
+SET WRAP OFF
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN Booking_Year FORMAT A15 HEADING 'BOOKING YEAR'
+COLUMN RoomType_Name FORMAT A20 HEADING 'ROOM TYPE'
+COLUMN Total_Bookings FORMAT 9999 HEADING 'TOTAL BOOKINGS'
+
+TTITLE CENTER 'FLEXIDESK STUDIO - DSS REPORT (Q8)' SKIP 1 -
+CENTER 'YEARLY ROOM TYPE BOOKING TRENDS' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Bookings ON REPORT
+
+SELECT
+    TO_CHAR(b.Booking_Date, 'YYYY') AS Booking_Year,
+    rt.RoomType_Name,
+    COUNT(b.Booking_ID) AS Total_Bookings
+FROM Room_Type rt
+JOIN Meeting_Room mr
+    ON rt.RoomType_ID = mr.RoomType_ID
+JOIN Booking b
+    ON mr.MeetingRoom_ID = b.MeetingRoom_ID
+GROUP BY
+    TO_CHAR(b.Booking_Date, 'YYYY'),
+    rt.RoomType_Name
+ORDER BY
+    Booking_Year,
+    rt.RoomType_Name;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+
+PROMPT
+PROMPT --- END OF QUERY 8 REPORT ---

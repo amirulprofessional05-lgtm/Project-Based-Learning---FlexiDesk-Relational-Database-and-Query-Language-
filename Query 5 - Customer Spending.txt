@@ -1,0 +1,48 @@
+SET FEEDBACK OFF
+SET VERIFY OFF
+SET PAGESIZE 45
+SET LINESIZE 130
+
+PROMPT ============================================================
+PROMPT FLEXIDESK STUDIO - CLIENT SPENDING AND AOV DSS
+PROMPT ============================================================
+
+ACCEPT p_inv_year CHAR PROMPT 'Enter Invoice Year (YYYY, e.g., 2024, 2025, 2026): '
+
+COLUMN Client_ID        FORMAT 99990          HEADING 'Client ID'
+COLUMN Client_Name      FORMAT A25            HEADING 'Client Name'
+COLUMN Total_Bookings   FORMAT 999,990        HEADING 'Bookings'
+COLUMN Total_Spending   FORMAT 999,999,990.99 HEADING 'Total Spend (RM)'
+COLUMN Average_Spending FORMAT 999,999,990.99 HEADING 'Avg Spend (RM)'
+
+TTITLE CENTER '==========================================================' SKIP 1 -
+       CENTER 'FLEXIDESK STUDIO - CLIENT SPENDING AND AOV (&p_inv_year)' SKIP 1 -
+       CENTER '==========================================================' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM LABEL 'TOTAL'   OF Total_Bookings Total_Spending ON REPORT
+COMPUTE AVG LABEL 'AVERAGE' OF Average_Spending ON REPORT
+
+SELECT
+    c.Client_ID,
+    c.Client_Name,
+    COUNT(b.Booking_ID) AS Total_Bookings,
+    SUM(i.Invoice_Total) AS Total_Spending,
+    ROUND(AVG(i.Invoice_Total), 2) AS Average_Spending
+FROM Client c
+JOIN Booking b
+    ON c.Client_ID = b.Client_ID
+JOIN Invoice i
+    ON b.Booking_ID = i.Booking_ID
+WHERE TO_CHAR(i.Invoice_Date, 'YYYY') = '&p_inv_year'
+GROUP BY
+    c.Client_ID,
+    c.Client_Name
+ORDER BY
+    Total_Spending DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+SET FEEDBACK ON
+SET VERIFY ON

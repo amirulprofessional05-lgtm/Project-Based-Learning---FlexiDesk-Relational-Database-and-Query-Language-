@@ -1,0 +1,104 @@
+CREATE TABLE Client ( 
+Client_ID NUMBER (5) PRIMARY KEY, 
+    Client_Name VARCHAR2(100) NOT NULL, 
+    Client_PhoneNo VARCHAR2(20) NOT NULL, 
+    Client_Email VARCHAR2(100) UNIQUE 
+); 
+
+CREATE TABLE Branch ( 
+    Branch_ID NUMBER (5) PRIMARY KEY, 
+    Branch_Name VARCHAR2(100) NOT NULL, 
+    Branch_Location VARCHAR2(255) NOT NULL 
+); 
+
+SET SQLBLANKLINES ON
+CREATE TABLE Room_Type (
+    RoomType_ID   NUMBER(5) PRIMARY KEY,
+    RoomType_Name VARCHAR2(50) NOT NULL,
+    RoomType_Rate NUMBER(10,2) NOT NULL,
+    RoomType_Size NUMBER(6) NOT NULL,
+    CHECK (RoomType_Name IN ('Small', 'Medium', 'Large')),
+    CHECK (RoomType_Rate > 0),
+    CHECK (RoomType_Size > 0)
+);
+
+ 
+CREATE TABLE Meeting_Room ( 
+    MeetingRoom_ID NUMBER (5) PRIMARY KEY, 
+    MeetingRoom_Name VARCHAR (100) NOT NULL, 
+    Branch_ID NUMBER (5) NOT NULL, 
+    RoomType_ID NUMBER (5) NOT NULL, 
+    FOREIGN KEY (Branch_ID) 
+    REFERENCES Branch(Branch_ID) 
+    ON DELETE CASCADE, 
+    FOREIGN KEY (RoomType_ID) 
+    REFERENCES Room_Type(RoomType_ID) 
+); 
+CREATE TABLE Booking ( 
+    Booking_ID NUMBER(5) PRIMARY KEY, 
+    Booking_Date DATE DEFAULT SYSDATE NOT NULL, 
+    Time_CheckIn TIMESTAMP NOT NULL, 
+    Time_CheckOut TIMESTAMP NOT NULL, 
+    Client_ID NUMBER(5) NOT NULL, 
+    MeetingRoom_ID NUMBER(5) NOT NULL, 
+    FOREIGN KEY (Client_ID) 
+    REFERENCES Client(Client_ID), 
+    FOREIGN KEY (MeetingRoom_ID) 
+    REFERENCES Meeting_Room(MeetingRoom_ID), 
+    CHECK (Time_CheckOut > Time_CheckIn) 
+); 
+
+CREATE TABLE Amenity_Addon ( 
+    Amenity_ID NUMBER(5) PRIMARY KEY, 
+    Amenity_Name VARCHAR(30) NOT NULL, 
+    Amenity_Price NUMBER(8) DEFAULT 0 NOT NULL, 
+    CHECK (Amenity_Price >= 0) 
+); 
+
+CREATE TABLE Booking_Addon ( 
+    BookingAddon_ID NUMBER(5) PRIMARY KEY, 
+    Booking_ID NUMBER(5) NOT NULL, 
+    Amenity_ID NUMBER(5) NOT NULL, 
+    Quantity NUMBER(3) DEFAULT 1 NOT NULL, 
+    FOREIGN KEY (Booking_ID) 
+    REFERENCES Booking(Booking_ID) 
+    ON DELETE CASCADE, 
+    FOREIGN KEY (Amenity_ID) 
+    REFERENCES Amenity_Addon(Amenity_ID), 
+    CHECK (Quantity BETWEEN 1 AND 999) 
+); 
+CREATE TABLE Invoice ( 
+    Invoice_ID NUMBER(5) PRIMARY KEY, 
+    Booking_ID NUMBER(5) NOT NULL UNIQUE, 
+    Invoice_Total NUMBER(10,2) NOT NULL, 
+    Invoice_Date DATE DEFAULT SYSDATE NOT NULL, 
+    FOREIGN KEY (Booking_ID) 
+    REFERENCES Booking(Booking_ID) 
+    ON DELETE CASCADE, 
+    CHECK (Invoice_Total >= 0) 
+); 
+CREATE TABLE Payment ( 
+    Payment_ID NUMBER(5) PRIMARY KEY, 
+    Invoice_ID NUMBER(5) NOT NULL, 
+    Payment_Status VARCHAR2(20) DEFAULT 'Pending' NOT NULL, 
+    Payment_Date DATE, 
+    FOREIGN KEY (Invoice_ID) 
+    REFERENCES Invoice(Invoice_ID) 
+    ON DELETE CASCADE, 
+    CHECK (Payment_Status IN ('Pending', 'Paid', 'Failed', 'Refunded')) 
+); 
+CREATE TABLE Review ( 
+    Review_ID NUMBER(5) PRIMARY KEY, 
+    Booking_ID NUMBER(5) NOT NULL, 
+    Client_ID NUMBER(5) NOT NULL, 
+    Rating NUMBER(1) NOT NULL, 
+    Review_Comment VARCHAR2(500), 
+    FOREIGN KEY (Booking_ID) 
+    REFERENCES Booking(Booking_ID) 
+    ON DELETE CASCADE, 
+    FOREIGN KEY (Client_ID) 
+    REFERENCES Client(Client_ID), 
+    CHECK (Rating BETWEEN 1 AND 5) 
+); 
+
+DESC Review;

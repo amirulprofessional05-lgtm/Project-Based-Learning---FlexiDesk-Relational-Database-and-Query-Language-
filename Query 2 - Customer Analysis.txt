@@ -1,0 +1,55 @@
+QUERY 2 - CUSTOMER ANALYSIS
+(Yearly Booking Trends: 2024-2026)
+
+Purpose:
+To analyse yearly booking activity from 2024 to 2026 using total bookings, unique clients and total booking hours.
+
+SQL*PLUS CODE:
+
+SET LINESIZE 120
+SET PAGESIZE 50
+
+COLUMN Booking_Year FORMAT A15 HEADING 'BOOKING YEAR'
+COLUMN Total_Bookings FORMAT 99999 HEADING 'TOTAL BOOKINGS'
+COLUMN Unique_Clients FORMAT 99999 HEADING 'UNIQUE CLIENTS'
+COLUMN Total_Hours FORMAT 999,999.99 HEADING 'BOOKING HOURS'
+
+TTITLE CENTER 'FLEXIDESK STUDIO' SKIP 1 -
+CENTER 'YEARLY BOOKING TRENDS (2024-2026)' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Bookings ON REPORT
+COMPUTE SUM OF Total_Hours ON REPORT
+
+SELECT
+    TO_CHAR(Booking_Date,'YYYY') AS Booking_Year,
+    COUNT(Booking_ID) AS Total_Bookings,
+    COUNT(DISTINCT Client_ID) AS Unique_Clients,
+    ROUND(
+        SUM(
+            (CAST(Time_CheckOut AS DATE) -
+             CAST(Time_CheckIn AS DATE)) * 24
+        ), 2
+    ) AS Total_Hours
+FROM Booking
+WHERE Booking_Date >= DATE '2024-01-01'
+AND Booking_Date < DATE '2027-01-01'
+GROUP BY TO_CHAR(Booking_Date,'YYYY')
+ORDER BY Booking_Year;
+
+CLEAR BREAKS
+CLEAR COMPUTES
+TTITLE OFF
+
+KEY NOTES:
+- TO_CHAR(Booking_Date,'YYYY'): extracts the year from the booking date.
+- COUNT(Booking_ID): counts the bookings.
+- COUNT(DISTINCT Client_ID): counts unique clients in each year.
+- CAST(... AS DATE): converts the timestamp values to DATE.
+- Time_CheckOut - Time_CheckIn: calculates the booking duration in days.
+- * 24: converts the duration from days to hours.
+- SUM(): adds all booking hours for each year.
+- ROUND(...,2): rounds total hours to 2 decimal places.
+- WHERE: filters bookings within 2024-2026.
+- GROUP BY: groups the results by booking year.
+- ORDER BY: sorts the years in ascending order.

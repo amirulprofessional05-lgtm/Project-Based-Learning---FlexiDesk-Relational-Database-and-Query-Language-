@@ -1,0 +1,52 @@
+SET FEEDBACK OFF
+SET VERIFY OFF
+SET PAGESIZE 100
+SET LINESIZE 130
+
+PROMPT ============================================================
+PROMPT FLEXIDESK STUDIO - CLIENT SATISFACTION DSS
+PROMPT ============================================================
+
+ACCEPT p_min_reviews NUMBER DEFAULT 1 PROMPT 'Enter Minimum Review Count: '
+
+COLUMN Client_ID          FORMAT 99990   HEADING 'Client ID'
+COLUMN Client_Name        FORMAT A25     HEADING 'Client Name'
+COLUMN Total_Reviews      FORMAT 999,990 HEADING 'Reviews'
+COLUMN Average_Rating     FORMAT 990.99  HEADING 'Avg Rating'
+COLUMN Satisfaction_Level FORMAT A22     HEADING 'Satisfaction Tier'
+
+TTITLE CENTER '==========================================================' SKIP 1 -
+       CENTER 'FLEXIDESK STUDIO - CLIENT SATISFACTION DSS REPORT' SKIP 1 -
+       CENTER '==========================================================' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM LABEL 'TOTAL REVIEWS' OF Total_Reviews ON REPORT
+COMPUTE AVG LABEL 'OVERALL AVG'   OF Average_Rating ON REPORT
+
+SELECT
+    c.Client_ID,
+    c.Client_Name,
+    COUNT(r.Review_ID) AS Total_Reviews,
+    ROUND(AVG(r.Rating), 2) AS Average_Rating,
+    CASE
+        WHEN AVG(r.Rating) >= 4 THEN 'Highly Satisfied'
+        WHEN AVG(r.Rating) >= 3 THEN 'Moderately Satisfied'
+        ELSE 'Low Satisfaction'
+    END AS Satisfaction_Level
+FROM Client c
+JOIN Review r
+    ON c.Client_ID = r.Client_ID
+JOIN Booking b
+    ON r.Booking_ID = b.Booking_ID
+GROUP BY
+    c.Client_ID,
+    c.Client_Name
+HAVING COUNT(r.Review_ID) >= &p_min_reviews
+ORDER BY
+    Average_Rating DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+SET FEEDBACK ON
+SET VERIFY ON

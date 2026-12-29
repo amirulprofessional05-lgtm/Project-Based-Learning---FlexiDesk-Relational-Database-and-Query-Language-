@@ -1,0 +1,80 @@
+-- ==========================================
+-- QUERY 12: ROOM UTILISATION ANALYSIS
+-- ==========================================
+
+CLEAR SCREEN;
+SET LINESIZE 160
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET WRAP OFF
+
+ACCEPT p_year CHAR PROMPT 'Enter booking year (e.g. 2026): '
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN Branch_Name       FORMAT A25     HEADING 'BRANCH NAME'
+COLUMN MeetingRoom_ID    FORMAT 9999    HEADING 'ROOM ID'
+COLUMN MeetingRoom_Name  FORMAT A25     HEADING 'ROOM NAME'
+COLUMN Total_Bookings    FORMAT 99,990  HEADING 'TOTAL BOOKINGS'
+COLUMN Total_Usage_Hours FORMAT 990.99  HEADING 'USAGE HOURS'
+COLUMN Utilisation_Level FORMAT A18     HEADING 'UTILISATION'
+
+TTITLE CENTER '==================================================' SKIP 1 -
+       CENTER '       FLEXIDESK STUDIO - DSS REPORT (Q12)        ' SKIP 1 -
+       CENTER '             ROOM UTILISATION REPORT              ' SKIP 1 -
+       CENTER '==================================================' SKIP 1 -
+       LEFT   'Booking Year: &p_year' SKIP 2
+
+BREAK ON Branch_Name SKIP 1 ON REPORT
+COMPUTE SUM OF Total_Usage_Hours ON Branch_Name
+COMPUTE SUM OF Total_Usage_Hours ON REPORT
+COMPUTE SUM OF Total_Bookings    ON REPORT
+COMPUTE AVG OF Total_Usage_Hours ON REPORT
+
+SELECT
+    Branch_Name,
+    MeetingRoom_ID,
+    MeetingRoom_Name,
+    Total_Bookings,
+    Total_Usage_Hours,
+    CASE
+        WHEN Total_Usage_Hours >= 24 THEN 'High'
+        WHEN Total_Usage_Hours >= 12 THEN 'Moderate'
+        ELSE 'Low'
+    END AS Utilisation_Level
+FROM (
+    SELECT
+        br.Branch_Name,
+        m.MeetingRoom_ID,
+        m.MeetingRoom_Name,
+        COUNT(b.Booking_ID) AS Total_Bookings,
+        ROUND(
+            NVL(
+                SUM(
+                    (CAST(b.Time_CheckOut AS DATE) -
+                     CAST(b.Time_CheckIn AS DATE)) * 24
+                ), 0
+            ), 2
+        ) AS Total_Usage_Hours
+    FROM Meeting_Room m
+    JOIN Branch br
+        ON m.Branch_ID = br.Branch_ID
+    LEFT JOIN Booking b
+        ON m.MeetingRoom_ID = b.MeetingRoom_ID
+        AND EXTRACT(YEAR FROM b.Booking_Date) = TO_NUMBER('&p_year')
+    GROUP BY
+        br.Branch_Name,
+        m.MeetingRoom_ID,
+        m.MeetingRoom_Name
+)
+ORDER BY Branch_Name, Total_Usage_Hours DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+UNDEFINE p_year
+PROMPT
+PROMPT --- END OF QUERY 12 REPORT ---

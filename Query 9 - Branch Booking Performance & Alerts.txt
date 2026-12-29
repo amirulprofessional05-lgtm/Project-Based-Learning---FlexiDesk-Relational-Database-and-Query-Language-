@@ -1,0 +1,66 @@
+-- ==========================================
+-- QUERY 9: BRANCH BOOKING PERFORMANCE & ALERTS
+-- ==========================================
+
+CLEAR SCREEN
+SET LINESIZE 150
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET ECHO OFF
+SET WRAP OFF
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN Branch_ID FORMAT 9999 HEADING 'BRANCH ID'
+COLUMN Branch_Name FORMAT A30 HEADING 'BRANCH NAME'
+COLUMN Total_Rooms FORMAT 999 HEADING 'TOTAL ROOMS'
+COLUMN Total_Bookings FORMAT 9999 HEADING 'TOTAL BOOKINGS'
+COLUMN Avg_Booking_Hours FORMAT 999.99 HEADING 'AVG HOURS'
+COLUMN Duration_Alert FORMAT A25 HEADING 'DURATION ALERT'
+
+TTITLE CENTER 'FLEXIDESK STUDIO - DSS REPORT (Q9)' SKIP 1 -
+CENTER 'BRANCH BOOKING PERFORMANCE & ALERTS' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Rooms ON REPORT
+COMPUTE SUM OF Total_Bookings ON REPORT
+
+SELECT
+    br.Branch_ID,
+    br.Branch_Name,
+    COUNT(DISTINCT mr.MeetingRoom_ID) AS Total_Rooms,
+    COUNT(b.Booking_ID) AS Total_Bookings,
+    ROUND(
+        AVG(
+            (CAST(b.Time_CheckOut AS DATE) -
+             CAST(b.Time_CheckIn AS DATE)) * 24
+        ), 2
+    ) AS Avg_Booking_Hours,
+    CASE
+        WHEN AVG(
+            (CAST(b.Time_CheckOut AS DATE) -
+             CAST(b.Time_CheckIn AS DATE)) * 24
+        ) > 4
+        THEN 'High Duration - Review'
+        ELSE 'Normal Duration'
+    END AS Duration_Alert
+FROM Branch br
+JOIN Meeting_Room mr
+    ON br.Branch_ID = mr.Branch_ID
+JOIN Booking b
+    ON mr.MeetingRoom_ID = b.MeetingRoom_ID
+GROUP BY
+    br.Branch_ID,
+    br.Branch_Name
+ORDER BY
+    Avg_Booking_Hours DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+
+PROMPT
+PROMPT --- END OF QUERY 9 REPORT ---

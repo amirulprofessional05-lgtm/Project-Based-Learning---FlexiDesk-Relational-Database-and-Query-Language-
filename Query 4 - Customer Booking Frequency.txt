@@ -1,0 +1,45 @@
+SET FEEDBACK OFF
+SET VERIFY OFF
+SET PAGESIZE 45
+SET LINESIZE 130
+
+PROMPT ============================================================
+PROMPT FLEXIDESK STUDIO - CLIENT BOOKING FREQUENCY DSS 
+PROMPT ============================================================
+
+ACCEPT p_book_year CHAR PROMPT 'Enter Booking Year (YYYY, e.g., 2024, 2025, 2026): '
+
+COLUMN Client_ID       FORMAT 99990        HEADING 'Client ID'
+COLUMN Client_Name     FORMAT A25          HEADING 'Client Name'
+COLUMN Client_Email    FORMAT A30          HEADING 'Email Address'
+COLUMN Total_Bookings  FORMAT 999,990      HEADING 'Total Bookings'
+
+TTITLE CENTER '==========================================================' SKIP 1 -
+       CENTER 'FLEXIDESK STUDIO - CLIENT BOOKING FREQUENCY (&p_book_year)' SKIP 1 -
+       CENTER '==========================================================' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM LABEL 'TOTAL BOOKINGS' OF Total_Bookings ON REPORT
+COMPUTE AVG LABEL 'AVG / CLIENT'   OF Total_Bookings ON REPORT
+
+SELECT
+    c.Client_ID,
+    c.Client_Name,
+    c.Client_Email,
+    COUNT(b.Booking_ID) AS Total_Bookings
+FROM Client c
+JOIN Booking b
+    ON c.Client_ID = b.Client_ID
+WHERE TO_CHAR(b.Booking_Date, 'YYYY') = '&p_book_year'
+GROUP BY
+    c.Client_ID,
+    c.Client_Name,
+    c.Client_Email
+ORDER BY
+    Total_Bookings DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+SET FEEDBACK ON
+SET VERIFY ON

@@ -1,0 +1,315 @@
+SET SERVEROUTPUT ON;
+SET LINESIZE 150;
+SET PAGESIZE 50;
+
+PROMPT =========================================
+PROMPT FLEXIDESK STUDIO - AUTOMATIC DATA SETUP
+PROMPT =========================================
+
+DECLARE
+
+    v_checkin        TIMESTAMP;
+    v_checkout       TIMESTAMP;
+    v_rate           NUMBER(10,2);
+    v_addon_total    NUMBER(10,2);
+    v_invoice_total  NUMBER(10,2);
+    v_payment_status VARCHAR2(20);
+
+BEGIN
+
+    ------------------------------------------------
+    -- 1. BRANCH (10 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..10 LOOP
+
+        INSERT INTO Branch (Branch_ID, Branch_Name, Branch_Location)
+        VALUES (
+            i,
+            'FlexiDesk Studio Branch ' || i,
+            'Location ' || i || ', Malaysia'
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 2. ROOM_TYPE (10 RECORDS)
+    -- Columns: RoomType_ID, RoomType_Name, RoomType_Rate, RoomType_Size
+    ------------------------------------------------
+
+    FOR i IN 1..10 LOOP
+
+        INSERT INTO Room_Type (RoomType_ID, RoomType_Name, RoomType_Rate, RoomType_Size)
+        VALUES (
+            i,
+            CASE
+                WHEN i <= 3 THEN 'Small'
+                WHEN i <= 7 THEN 'Medium'
+                ELSE 'Large'
+            END,
+            20 + (i * 5),   -- Hourly rate (RM 25.00 to RM 70.00)
+            60 + (i * 20)   -- Room size (80 to 260 sq ft / capacity tier)
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 3. MEETING_ROOM (30 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..30 LOOP
+
+        INSERT INTO Meeting_Room (MeetingRoom_ID, MeetingRoom_Name, Branch_ID, RoomType_ID)
+        VALUES (
+            i,
+            'Meeting Room ' || i,
+            MOD(i-1,10) + 1,
+            MOD(i-1,10) + 1
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 4. CLIENT (60 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..60 LOOP
+
+        INSERT INTO Client (Client_ID, Client_Name, Client_PhoneNo, Client_Email)
+        VALUES (
+            i,
+            'Customer ' || LPAD(i,3,'0'),
+            '+60 12-' || LPAD(1000000+i,7,'0'),
+            'customer' || i || '@example.com'
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 5. AMENITY_ADDON (12 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..12 LOOP
+
+        INSERT INTO Amenity_Addon (Amenity_ID, Amenity_Name, Amenity_Price)
+        VALUES (
+            i,
+            CASE i
+                WHEN 1 THEN 'Wireless Clicker'
+                WHEN 2 THEN 'Dual Monitor Setup'
+                WHEN 3 THEN 'Projector'
+                WHEN 4 THEN 'Whiteboard'
+                WHEN 5 THEN 'Video Conference Kit'
+                WHEN 6 THEN 'Extra Microphone'
+                WHEN 7 THEN 'Speaker System'
+                WHEN 8 THEN 'Extension Cable'
+                WHEN 9 THEN 'Laptop Stand'
+                WHEN 10 THEN 'Webcam'
+                WHEN 11 THEN 'HDMI Adapter'
+                WHEN 12 THEN 'Portable Screen'
+            END,
+            i * 10 + 5
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 6. BOOKING (180 RECORDS ACROSS 2024 - 2026)
+    ------------------------------------------------
+
+    FOR i IN 1..180 LOOP
+
+        v_checkin :=
+            TIMESTAMP '2024-01-15 08:00:00'
+            + NUMTODSINTERVAL(
+                MOD(i*37,1050)*24 + MOD(i*7,10),
+                'HOUR'
+            );
+
+        v_checkout :=
+            v_checkin
+            + NUMTODSINTERVAL(1+MOD(i,5),'HOUR');
+
+        INSERT INTO Booking (Booking_ID, Booking_Date, Time_CheckIn, Time_CheckOut, Client_ID, MeetingRoom_ID)
+        VALUES (
+            i,
+            TRUNC(CAST(v_checkin AS DATE)) - MOD(i,10),
+            v_checkin,
+            v_checkout,
+            MOD(i*7,60) + 1,
+            MOD(i-1,30) + 1
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 7. BOOKING_ADDON (336 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..180 LOOP
+
+        -- First add-on for every booking
+        INSERT INTO Booking_Addon (BookingAddon_ID, Booking_ID, Amenity_ID, Quantity)
+        VALUES (
+            i,
+            i,
+            MOD(i-1,12) + 1,
+            MOD(i,3) + 1
+        );
+
+        -- Second add-on for the first 156 bookings
+        IF i <= 156 THEN
+
+            INSERT INTO Booking_Addon (BookingAddon_ID, Booking_ID, Amenity_ID, Quantity)
+            VALUES (
+                180+i,
+                i,
+                MOD(i+5,12) + 1,
+                MOD(i+1,3) + 1
+            );
+
+        END IF;
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 8. INVOICE (180 RECORDS ACROSS 2024 - 2026)
+    ------------------------------------------------
+
+    FOR i IN 1..180 LOOP
+
+        SELECT RoomType_Rate
+        INTO v_rate
+        FROM Room_Type
+        WHERE RoomType_ID = MOD(i-1,10) + 1;
+
+        SELECT NVL(SUM(a.Amenity_Price * ba.Quantity),0)
+        INTO v_addon_total
+        FROM Booking_Addon ba
+        JOIN Amenity_Addon a
+            ON ba.Amenity_ID = a.Amenity_ID
+        WHERE ba.Booking_ID = i;
+
+        v_invoice_total :=
+            (v_rate * (1+MOD(i,5))) + v_addon_total;
+
+        INSERT INTO Invoice (Invoice_ID, Booking_ID, Invoice_Total, Invoice_Date)
+        VALUES (
+            i,
+            i,
+            v_invoice_total,
+            DATE '2024-01-15' + MOD(i*37,1050)
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 9. PAYMENT (220 RECORDS ACROSS 2024 - 2026)
+    ------------------------------------------------
+
+    FOR i IN 1..180 LOOP
+
+        v_payment_status :=
+            CASE MOD(i,4)
+                WHEN 0 THEN 'Paid'
+                WHEN 1 THEN 'Failed'
+                WHEN 2 THEN 'Pending'
+                ELSE 'Refunded'
+            END;
+
+        INSERT INTO Payment (Payment_ID, Invoice_ID, Payment_Status, Payment_Date)
+        VALUES (
+            i,
+            i,
+            v_payment_status,
+            CASE
+                WHEN v_payment_status = 'Pending'
+                THEN NULL
+                ELSE DATE '2024-01-15' + MOD(i*37,1050)
+            END
+        );
+
+    END LOOP;
+
+    -- Additional 40 payment records
+    FOR i IN 1..40 LOOP
+
+        INSERT INTO Payment (Payment_ID, Invoice_ID, Payment_Status, Payment_Date)
+        VALUES (
+            180+i,
+            i,
+            'Paid',
+            DATE '2024-01-15' + MOD(i*37,1050)
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- 10. REVIEW (150 RECORDS)
+    ------------------------------------------------
+
+    FOR i IN 1..150 LOOP
+
+        INSERT INTO Review (Review_ID, Booking_ID, Client_ID, Rating, Review_Comment)
+        VALUES (
+            i,
+            i,
+            MOD(i*7,60) + 1,
+            MOD(i,5) + 1,
+            CASE MOD(i,5)
+                WHEN 0 THEN 'Excellent meeting room facilities.'
+                WHEN 1 THEN 'Good environment and comfortable space.'
+                WHEN 2 THEN 'The equipment was useful for our meeting.'
+                WHEN 3 THEN 'Satisfied with the overall service.'
+                ELSE 'The room was suitable for our business discussion.'
+            END
+        );
+
+    END LOOP;
+
+
+    ------------------------------------------------
+    -- COMPLETION MESSAGE
+    ------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(
+        'All 1188 records generated successfully.'
+    );
+
+END;
+/
+
+COMMIT;
+
+PROMPT =========================================
+PROMPT DATA GENERATION COMPLETED
+PROMPT =========================================
+
+SELECT 'Branch' AS Table_Name, COUNT(*) AS Total FROM Branch
+UNION ALL
+SELECT 'Room_Type', COUNT(*) FROM Room_Type
+UNION ALL
+SELECT 'Meeting_Room', COUNT(*) FROM Meeting_Room
+UNION ALL
+SELECT 'Client', COUNT(*) FROM Client
+UNION ALL
+SELECT 'Amenity_Addon', COUNT(*) FROM Amenity_Addon
+UNION ALL
+SELECT 'Booking', COUNT(*) FROM Booking
+UNION ALL
+SELECT 'Booking_Addon', COUNT(*) FROM Booking_Addon
+UNION ALL
+SELECT 'Invoice', COUNT(*) FROM Invoice
+UNION ALL
+SELECT 'Payment', COUNT(*) FROM Payment
+UNION ALL
+SELECT 'Review', COUNT(*) FROM Review;

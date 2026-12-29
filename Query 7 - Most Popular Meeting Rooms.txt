@@ -1,0 +1,50 @@
+-- ==========================================
+-- QUERY 7: MOST POPULAR MEETING ROOMS
+-- ==========================================
+
+CLEAR SCREEN
+SET LINESIZE 120
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET ECHO OFF
+SET WRAP OFF
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN MeetingRoom_ID FORMAT 9999 HEADING 'ROOM ID'
+COLUMN MeetingRoom_Name FORMAT A25 HEADING 'MEETING ROOM'
+COLUMN Branch_Name FORMAT A35 HEADING 'BRANCH NAME'
+COLUMN Total_Bookings FORMAT 999 HEADING 'TOTAL BOOKINGS'
+
+TTITLE CENTER 'FLEXIDESK STUDIO - DSS REPORT (Q7)' SKIP 1 -
+CENTER 'MOST POPULAR MEETING ROOMS' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Bookings ON REPORT
+
+SELECT
+    mr.MeetingRoom_ID,
+    mr.MeetingRoom_Name,
+    br.Branch_Name,
+    COUNT(b.Booking_ID) AS Total_Bookings
+FROM Meeting_Room mr
+JOIN Branch br
+    ON mr.Branch_ID = br.Branch_ID
+JOIN Booking b
+    ON mr.MeetingRoom_ID = b.MeetingRoom_ID
+GROUP BY
+    mr.MeetingRoom_ID,
+    mr.MeetingRoom_Name,
+    br.Branch_Name
+ORDER BY
+    Total_Bookings DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+
+PROMPT
+PROMPT --- END OF QUERY 7 REPORT ---

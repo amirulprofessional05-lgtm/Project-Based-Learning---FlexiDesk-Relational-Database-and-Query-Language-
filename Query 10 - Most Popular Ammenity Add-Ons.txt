@@ -1,0 +1,61 @@
+-- ==========================================
+-- QUERY 10: MOST POPULAR AMENITY ADD-ONS
+-- ==========================================
+
+CLEAR SCREEN;
+SET LINESIZE 150
+SET PAGESIZE 50
+SET VERIFY OFF
+SET FEEDBACK OFF
+SET WRAP OFF
+
+ACCEPT p_year    CHAR   PROMPT 'Enter booking year (e.g. 2026): '
+ACCEPT p_min_qty NUMBER PROMPT 'Enter minimum quantity threshold: '
+
+CLEAR COLUMNS
+CLEAR BREAKS
+CLEAR COMPUTES
+
+COLUMN Amenity_ID       FORMAT 9999       HEADING 'AMENITY ID'
+COLUMN Amenity_Name     FORMAT A30        HEADING 'AMENITY NAME'
+COLUMN Total_Quantity   FORMAT 999,990    HEADING 'TOTAL QTY'
+COLUMN Total_Bookings   FORMAT 99,990     HEADING 'TOTAL BOOKINGS'
+COLUMN Popularity_Level FORMAT A18        HEADING 'POPULARITY'
+
+TTITLE CENTER '==================================================' SKIP 1 -
+       CENTER '       FLEXIDESK STUDIO - DSS REPORT (Q10)        ' SKIP 1 -
+       CENTER '            MOST POPULAR AMENITY ADD-ONS          ' SKIP 1 -
+       CENTER '==================================================' SKIP 1 -
+       LEFT   'Booking Year: &p_year' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Quantity ON REPORT
+COMPUTE SUM OF Total_Bookings ON REPORT
+
+SELECT
+    a.Amenity_ID,
+    a.Amenity_Name,
+    SUM(ba.Quantity) AS Total_Quantity,
+    COUNT(DISTINCT ba.Booking_ID) AS Total_Bookings,
+    CASE
+        WHEN SUM(ba.Quantity) >= 30 THEN 'High Demand'
+        WHEN SUM(ba.Quantity) >= 15 THEN 'Moderate Demand'
+        ELSE 'Low Demand'
+    END AS Popularity_Level
+FROM Amenity_Addon a
+JOIN Booking_Addon ba ON a.Amenity_ID = ba.Amenity_ID
+JOIN Booking b        ON ba.Booking_ID = b.Booking_ID
+WHERE EXTRACT(YEAR FROM b.Booking_Date) = TO_NUMBER('&p_year')
+GROUP BY
+    a.Amenity_ID,
+    a.Amenity_Name
+HAVING SUM(ba.Quantity) >= &p_min_qty
+ORDER BY Total_Quantity DESC;
+
+TTITLE OFF
+CLEAR BREAKS
+CLEAR COMPUTES
+UNDEFINE p_year
+UNDEFINE p_min_qty
+PROMPT
+PROMPT --- END OF QUERY 10 REPORT ---

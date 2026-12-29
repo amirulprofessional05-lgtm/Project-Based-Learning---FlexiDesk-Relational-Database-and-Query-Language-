@@ -1,0 +1,49 @@
+QUERY 3 - PAYMENT STATUS MONITORING
+
+Purpose:
+To monitor payment transactions from 2024 to 2026 by payment status. The query displays the number of payment records and the number of distinct invoices for each status.
+
+SQL*PLUS CODE:
+
+SET LINESIZE 120
+SET PAGESIZE 50
+
+COLUMN Payment_Status FORMAT A20 HEADING 'PAYMENT STATUS'
+COLUMN Total_Payments FORMAT 99999 HEADING 'TOTAL PAYMENTS'
+COLUMN Total_Invoices FORMAT 99999 HEADING 'TOTAL INVOICES'
+
+TTITLE CENTER 'FLEXIDESK STUDIO' SKIP 1 -
+CENTER 'PAYMENT STATUS MONITORING (2024-2026)' SKIP 2
+
+BREAK ON REPORT
+COMPUTE SUM OF Total_Payments ON REPORT
+
+SELECT
+    p.Payment_Status,
+    COUNT(p.Payment_ID) AS Total_Payments,
+    COUNT(DISTINCT p.Invoice_ID) AS Total_Invoices
+FROM Payment p
+JOIN Invoice i
+    ON p.Invoice_ID = i.Invoice_ID
+WHERE i.Invoice_Date >= DATE '2024-01-01'
+AND i.Invoice_Date < DATE '2027-01-01'
+GROUP BY p.Payment_Status
+ORDER BY p.Payment_Status;
+
+CLEAR BREAKS
+CLEAR COMPUTES
+TTITLE OFF
+
+KEY NOTES:
+- p.Payment_Status: displays the payment status.
+- COUNT(p.Payment_ID): counts payment transactions.
+- COUNT(DISTINCT p.Invoice_ID): counts unique invoices linked to each status.
+- FROM Payment p: uses Payment as the main table.
+- JOIN Invoice: connects Payment and Invoice using Invoice_ID.
+- WHERE: filters invoices dated from 2024 to 2026.
+- GROUP BY: groups transactions by payment status.
+- ORDER BY: sorts the status names alphabetically.
+- COMPUTE SUM: displays the grand total number of payments.
+
+IMPORTANT:
+The date filter uses Invoice_Date, not Payment_Date. Total_Payments counts payment records, while Total_Invoices counts distinct invoice IDs.
